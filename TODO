@@ -1,0 +1,21 @@
+allow new data type: time (so i can track time woke up / went to sleep)
+instead of tracking number of calories, track meals where i can write down what i ate and information about the food there. (whether it was homemade / eat out, approx calories, etc)
+for reading, track pages not minutes
+to check off a box in a previous day's (after 4am the next day) tasks, the user must confirm it somehow. items older than 3 days that were not checked should not be allowed to be checked
+the color of the calendar should correspond to how many tasks completed each day (i.e. red < 50%, orange <70%, yellow < 80%, light green <90%, dark green < 100%, but the exact colors will need to be related to the theme)
+put a symbol on the bottom right corner of the calendar for days with a logged workout
+the morning font is unreadable (maybe make bold)
+"Saved on this device; sync failed (HTTP 401)" on my desktop (gone after I reload the page)
+track running as a task, enable distance and units (mi/km) as a data type
+afternoon screen has a gradient that repeats throughout the page (with a hard border), it should be one gradient regardless of page length
+afternoon color style looks great but the boxes blend in too much with the background (morning too, maybe make a bit darker)
+include a motivational or interesting quote (new each day?) (nothing cringe) under the today/calendar/workouts/presets bar
+if a task is complete for the week, don't show on the today page
+be able to track task completion on the calendar (i.e. show all tasks that have some data in the calendar view, be able to select one and show days it was completed in some contrasting color)
+don't change theme at exactly the time i specified, keep theme for session, but when page is reloaded then update the theme (user experience thing)
+weight graph
+
+
+(claude:ignore)
+holiday breaks
+exercise tracker revamp
