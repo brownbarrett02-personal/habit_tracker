@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Habit Tracker</title>
+<meta name="theme-color" content="#f5efe3" id="tc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Italiana&family=Jost:wght@300;500;600&family=Playfair+Display:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body.morning{--bg:#f5efe3;--fg:#2b2a27;--mut:#8a7f6c;--acc:#a8823f;--card:#fbf8f1;--line:#e0d4bd;--r:12px;--glow:none;--h:'Italiana',serif;--b:'Jost',sans-serif;--pat:repeating-linear-gradient(90deg,transparent 0 22px,rgba(168,130,63,.08) 22px 24px)}
+body.afternoon{--bg:#22332c;--fg:#efe6d2;--mut:#a9b5a0;--acc:#d4af37;--card:#2a3f36;--line:#3c5a4d;--r:6px;--glow:none;--h:'Playfair Display',serif;--b:'Source Serif 4',serif;--pat:radial-gradient(circle at 100% 0,rgba(46,148,112,.18),transparent 60%)}
+body.night{--bg:#05070d;--fg:#d8f7ff;--mut:#5b7a8a;--acc:#00f0ff;--acc2:#ff2e88;--card:#0b1220;--line:#133047;--r:2px;--glow:0 0 10px rgba(0,240,255,.5);--h:'Audiowide',sans-serif;--b:'Space Mono',monospace;--pat:linear-gradient(rgba(0,240,255,.06) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(0,240,255,.06) 1px,transparent 1px) 0 0/28px 28px}
+html,body{height:100%}
+body{margin:0;min-height:calc(100% + 1px);background:var(--pat) var(--bg);color:var(--fg);font-family:var(--b);transition:color .6s;padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.wrap{max-width:520px;margin:0 auto;padding-top:14px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-family:var(--h);font-weight:400;letter-spacing:.2em;margin:6px 0;text-shadow:var(--glow)}
+button,input,select{font:inherit;color:inherit}
+.btn{background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:var(--r);padding:8px 12px;cursor:pointer;box-shadow:var(--glow);display:inline-block}
+.btn.solid{background:var(--acc);color:var(--bg)}
+.btn.wide{width:100%;margin-top:10px}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;color:var(--fg);min-width:0}
+nav{display:flex;gap:6px;margin:10px 0 14px}
+nav .btn{flex:1;text-align:center}
+nav .btn.on{background:var(--acc);color:var(--bg)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .num{width:90px;text-align:right}
+.chk{width:34px;height:34px;border-radius:var(--r);border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;flex:none}
+.chk.on{background:var(--acc);color:var(--bg)}
+.step{display:flex;align-items:center;gap:6px}
+.step button,.sc{width:32px;height:32px;border-radius:var(--r);border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+.step b{min-width:28px;text-align:center}
+.sc.on{background:var(--acc);color:var(--bg)}
+.sub{font-family:var(--h);font-size:20px;margin:14px 0 8px}
+.sum,.note{color:var(--mut);font-size:13px;margin:8px 0}
+.err{color:var(--acc2,#c0392b);font-size:13px;min-height:18px}
+.gh{font-family:var(--h);color:var(--acc);margin:16px 0 6px;font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+#lock{margin-top:40px;display:grid;gap:10px}
+#lock input{padding:12px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mh b{font-family:var(--h);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{text-align:center;font-size:12px;color:var(--mut);padding:4px 0}
+.cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-size:13px}
+.cell.today{color:var(--acc)}
+.cell.sel{outline:2px solid var(--acc)}
+.dot{position:absolute;bottom:4px;left:12%;height:3px;background:var(--acc);border-radius:2px;max-width:76%}
+.add{flex-wrap:wrap}
+.add input{flex:1}
+.x{background:transparent;border:none;color:var(--mut);cursor:pointer;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:10px}
+.exh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.setrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.setrow span{width:22px;text-align:center;color:var(--mut)}
+.setrow input{flex:1;min-width:0;width:0}
+.fq{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px 44px}
+.fq select{padding:4px 6px}
+.tip{font-size:12px;color:var(--mut);border:1px dashed var(--line);border-radius:var(--r);padding:8px 10px}
+.ttl{font-family:var(--h);font-size:22px;text-align:center;margin:0}
+</style>
+</head>
+<body class="morning">
+<div class="wrap">
+  <header>
+    <h1>HABIT</h1>
+    <div><button class="btn" id="lockBtn" hidden>Lock</button></div>
+  </header>
+
+  <section id="lock" hidden>
+    <p id="lockMsg" class="note"></p>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
+    <input type="password" id="pw2" placeholder="Confirm password" autocomplete="new-password" hidden>
+    <button class="btn solid" id="lockGo">Unlock</button>
+    <p id="lockErr" class="err"></p>
+    <button class="btn" id="retry" hidden>Try again</button>
+    <button class="btn" id="reset" hidden>Forgot password? Start over</button>
+    <label class="btn" id="impLbl" hidden>Restore from backup file<input type="file" id="imp" accept="application/json" hidden></label>
+    <p id="tip" class="tip" hidden>For a full-screen app with no Safari toolbar, tap the Share button, then Add to Home Screen, and open Habit from your home screen.</p>
+  </section>
+
+  <section id="app" hidden>
+    <nav>
+      <button class="btn" data-view="today">Today</button>
+      <button class="btn" data-view="cal">Calendar</button>
+      <button class="btn" data-view="wk">Workouts</button>
+      <button class="btn" data-view="presets">Presets</button>
+    </nav>
+    <main id="main"></main>
+    <p id="status" class="note"></p>
+  </section>
+</div>
+
+<script>
+const KEY = 'habit-tracker:v1';
+const WHEN = {'Brushed teeth':'morning','Showered':'morning','Made the bed':'morning','Skincare':'morning','Flossed':'evening','Dishes done':'evening','Read':'evening','Meditate / journal':'evening'};
+const TYPES = [['check','Yes / no'],['count','Count'],['number','Number'],['duration','Minutes'],['scale','1 to 5']];
+const DEFAULTS = [
+  ['Brushed teeth','check',1],['Flossed','check',1],['Showered','check',1],['Skincare','check',0],
+  ['Workout','check',1],['Stretch / mobility','duration',0],['Walk','duration',1],['Water (glasses)','count',1],
+  ['Sleep','duration',1],['Sleep quality','scale',0],['Mood','scale',1],['Energy','scale',0],
+  ['Made the bed','check',1],['Dishes done','check',1],['Laundry','check',0],['Vacuumed / swept','check',0],
+  ['Bathroom cleaned','check',0],['Trash & recycling out','check',0],['Read','duration',0],['Meditate / journal','duration',0],
+  ['Called friend or family','count',0],['Logged spending','check',0],['Paid bills on time','check',0],
+  ['Weight (lb)','number',0],['Calories','number',0]
+];
+
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const dk = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has = v => v!==undefined && v!==null && v!==false && v!=='';
+const b64 = u => btoa(String.fromCharCode(...u));
+const ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+let V=null, S=null, KEYC=null, SALT=null, MODE='setup', LOC=null, firstRun=false, saveT=null;
+let view='today', sel=dk(new Date()), cur=new Date();
+
+/* ---------- encryption and storage (this browser only) ---------- */
+async function derive(pw, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function sealState(){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, KEYC, new TextEncoder().encode(JSON.stringify(S)));
+  return {v:1, salt:b64(SALT), iv:b64(iv), ct:b64(new Uint8Array(ct))};
+}
+function save(){
+  clearTimeout(saveT);
+  $('#status').textContent = 'Saving…';
+  saveT = setTimeout(async () => {
+    try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); $('#status').textContent = 'Saved'; }
+    catch(e){ $('#status').textContent = 'Could not save on this device.'; }
+  }, 300);
+}
+/* Keeps an unlocked key on this device (non-extractable CryptoKey in IndexedDB) so the password isn't asked every visit. */
+const IDB = () => new Promise((res, rej) => { const r = indexedDB.open('habit-tracker', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function idbPut(v){ const db = await IDB(); return new Promise((res, rej) => { const t = db.transaction('k','readwrite'); t.objectStore('k').put(v,'s'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(){ const db = await IDB(); return new Promise((res, rej) => { const q = db.transaction('k').objectStore('k').get('s'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbDel(){ const db = await IDB(); return new Promise((res, rej) => { const t = db.transaction('k','readwrite'); t.objectStore('k').delete('s'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function tryStored(){
+  try {
+    const st = await idbGet(); if (!st) return false;
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:ub(V.iv)}, st.key, ub(V.ct));
+    S = JSON.parse(new TextDecoder().decode(pt)); KEYC = st.key; SALT = ub(V.salt);
+    enter(); return true;
+  } catch(e){ return false; }
+}
+
+/* ---------- sunrise / sunset for theme ---------- */
+function sunTimes(now, lat, lon){
+  const r = Math.PI/180, start = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const N = Math.floor((start - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
+  const B = 2*Math.PI*(N-81)/365;
+  const eot = 9.87*Math.sin(2*B) - 7.53*Math.cos(B) - 1.5*Math.sin(B);
+  const decl = -23.44*r*Math.cos(2*Math.PI*(N+10)/365);
+  const cosH = (Math.sin(-0.833*r) - Math.sin(lat*r)*Math.sin(decl)) / (Math.cos(lat*r)*Math.cos(decl));
+  if (cosH <= -1 || cosH >= 1) return null;
+  const H = Math.acos(cosH)/r, noon = 720 - 4*lon - eot, at = m => new Date(start + m*6e4);
+  return {rise: at(noon-4*H), noon: at(noon), set: at(noon+4*H)};
+}
+function sunFor(now){
+  if (LOC){ const s = sunTimes(now, LOC.lat, LOC.lon); if (s) return s; }
+  const x = h => { const d = new Date(now); d.setHours(Math.floor(h), Math.round(h%1*60), 0, 0); return d; };
+  return {rise: x(6.5), noon: x(12), set: x(18.5)};
+}
+function applyTheme(){
+  const now = new Date(), sun = sunFor(now), m = 30*6e4;
+  const mode = now < new Date(sun.rise - m) ? 'night'
+             : now < sun.noon ? 'morning'
+             : now < new Date(sun.set.getTime() + m) ? 'afternoon'
+             : 'night';
+  document.body.className = mode;
+  $('#tc').content = {morning:'#f5efe3', afternoon:'#22332c', night:'#05070d'}[mode];
+}
+
+/* ---------- data helpers ---------- */
+const getVal = (k, id) => S.days[k] ? S.days[k][id] : undefined;
+function setVal(k, id, v){
+  S.days[k] = S.days[k] || {};
+  if (!has(v)) delete S.days[k][id]; else S.days[k][id] = v;
+  save(); render();
+}
+const enabled = () => S.presets.filter(p => p.on);
+const due = (p, k) => !p.freq || p.freq.t !== 'days' || p.freq.d.includes(new Date(k+'T12:00').getDay());
+const done = k => enabled().filter(p => due(p, k) && has(getVal(k, p.id))).length;
+const fmtDate = k => new Date(k+'T12:00').toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+function weekCount(p, k){
+  const d0 = new Date(k+'T12:00'); d0.setDate(d0.getDate() - d0.getDay()); let c = 0;
+  for (let i=0;i<7;i++){ const d = new Date(d0); d.setDate(d0.getDate()+i); if (has(getVal(dk(d), p.id))) c++; }
+  return c;
+}
+function freqEditor(p){
+  const f = p.freq || {t:'daily'};
+  return `<div class="fq"><select data-pa="when" data-id="${p.id}">
+    <option value="morning" ${p.when==='morning'?'selected':''}>Morning</option>
+    <option value="anytime" ${(p.when||'anytime')==='anytime'?'selected':''}>Anytime</option>
+    <option value="evening" ${p.when==='evening'?'selected':''}>Evening</option></select>
+    <select data-pa="freq" data-id="${p.id}">
+    <option value="daily" ${f.t==='daily'?'selected':''}>Every day</option>
+    <option value="days" ${f.t==='days'?'selected':''}>Specific days</option>
+    <option value="week" ${f.t==='week'?'selected':''}>Times per week</option></select>
+    ${f.t==='days' ? ['S','M','T','W','T','F','S'].map((l,i) => `<button class="sc ${f.d.includes(i)?'on':''}" data-pa="day" data-d="${i}" data-id="${p.id}">${l}</button>`).join('') : ''}
+    ${f.t==='week' ? `<input type="number" min="1" max="7" value="${f.n}" data-pa="wn" data-id="${p.id}" style="width:64px">` : ''}</div>`;
+}
+
+/* ---------- daily checklist ---------- */
+function ctrl(p, k, v){
+  switch (p.type) {
+    case 'check': return `<button class="chk ${v?'on':''}" data-act="chk" data-id="${p.id}">✓</button>`;
+    case 'count': return `<div class="step"><button data-act="step" data-d="-1" data-id="${p.id}">−</button><b>${v||0}</b><button data-act="step" data-d="1" data-id="${p.id}">+</button></div>`;
+    case 'scale': return `<div class="step">${[1,2,3,4,5].map(n => `<button class="sc ${v===n?'on':''}" data-act="scale" data-n="${n}" data-id="${p.id}">${n}</button>`).join('')}</div>`;
+    default: return `<input class="num" type="number" inputmode="decimal" step="any" value="${v ?? ''}" data-act="num" data-id="${p.id}" placeholder="${p.type==='duration'?'min':''}">`;
+  }
+}
+function dayRows(k){
+  const en = enabled().filter(p => due(p, k));
+  if (!en.length) return '<p class="note">Nothing tracked here. Turn items on under Presets.</p>';
+  const LBL = {morning:'Morning', anytime:'Anytime', evening:'Evening'}, RANK = {morning:0, anytime:1, evening:2};
+  const order = en.slice().sort((a,b) => RANK[a.when||'anytime'] - RANK[b.when||'anytime']);
+  let lastW = null;
+  return `<div data-k="${k}">` + order.map(p => {
+    const w = p.when||'anytime', hd = w!==lastW ? `<div class="gh">${LBL[w]}</div>` : ''; lastW = w;
+    return hd + `<div class="row"><span class="nm">${esc(p.name)}${p.freq && p.freq.t==='week' ? ` <small>${weekCount(p,k)}/${p.freq.n} this week</small>` : ''}</span>${ctrl(p, k, getVal(k, p.id))}</div>`;
+  }).join('') + '</div>';
+}
+function renderToday(){
+  const k = dk(new Date()), n = enabled().filter(p => due(p, k)).length;
+  return `<div class="sub">${fmtDate(k)}</div>${dayRows(k)}${n?`<div class="sum">${done(k)} of ${n} done</div>`:''}`;
+}
+
+/* ---------- calendar ---------- */
+function renderCal(){
+  const y = cur.getFullYear(), m = cur.getMonth(), first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+  const n = enabled().length || 1, today = dk(new Date());
+  let h = `<div class="mh"><button class="btn" data-nav="-1">‹</button><b>${cur.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn" data-nav="1">›</button></div>`;
+  h += '<div class="grid">' + ['S','M','T','W','T','F','S'].map(d => `<div class="wd">${d}</div>`).join('');
+  for (let i=0;i<first;i++) h += '<div></div>';
+  for (let d=1; d<=days; d++){
+    const k = `${y}-${pad(m+1)}-${pad(d)}`, pct = Math.round(done(k)/n*100);
+    h += `<div class="cell ${k===sel?'sel':''} ${k===today?'today':''}" data-day="${k}">${d}<i class="dot" style="width:${pct*0.76}%"></i></div>`;
+  }
+  return h + `</div><div class="sub">${fmtDate(sel)}</div>${dayRows(sel)}`;
+}
+
+/* ---------- workouts (sets, reps, weight, per day) ---------- */
+function prevSets(name, k){
+  const ds = Object.keys(S.workouts).filter(d => d < k).sort().reverse();
+  for (const d of ds){ const ex = S.workouts[d].find(e => e.name===name); if (ex) return ex.sets; }
+  return null;
+}
+function renderWk(){
+  const k = sel, list = S.workouts[k] || [];
+  const names = [...new Set(Object.values(S.workouts).flat().map(e => e.name))];
+  let h = `<div class="mh"><button class="btn" data-wd="-1">‹</button><b>${fmtDate(k)}</b><button class="btn" data-wd="1">›</button></div>`;
+  h += list.map((ex, ei) => {
+    const ps = prevSets(ex.name, k);
+    const last = ps ? ps.filter(s => s.w || s.r).map(s => (s.w||'–')+'×'+(s.r||'–')).join(', ') : '';
+    return `<div class="card"><div class="exh"><b>${esc(ex.name)}</b><button class="x" data-wk="delex" data-ei="${ei}">×</button></div>
+      ${last ? `<div class="sum">Last time: ${esc(last)}</div>` : ''}
+      ${ex.sets.map((s, si) => `<div class="setrow"><span>${si+1}</span><input type="number" inputmode="decimal" value="${s.w ?? ''}" placeholder="lb" data-wf="w" data-ei="${ei}" data-si="${si}"><span>×</span><input type="number" inputmode="numeric" value="${s.r ?? ''}" placeholder="reps" data-wf="r" data-ei="${ei}" data-si="${si}"><button class="x" data-wk="delset" data-ei="${ei}" data-si="${si}">×</button></div>`).join('')}
+      <button class="btn" data-wk="addset" data-ei="${ei}">+ Set</button></div>`;
+  }).join('');
+  h += `<div class="row add"><input id="exName" list="exList" placeholder="Exercise, e.g. Back squat"><datalist id="exList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn" data-wk="addex">+ Exercise</button></div>`;
+  if (list.length){
+    const vol = list.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + (s.w||0)*(s.r||0), 0), 0);
+    h += `<div class="sum">${list.length} exercise${list.length>1?'s':''} · volume ${Math.round(vol)}</div>`;
+  }
+  return h;
+}
+function wkClick(b){
+  const act = b.dataset.wk, k = sel;
+  const list = S.workouts[k] || (S.workouts[k] = []);
+  const ei = Number(b.dataset.ei), si = Number(b.dataset.si);
+  if (act==='addex'){ const name = $('#exName').value.trim(); if (!name) return; const prev = prevSets(name, k); list.push({id:Date.now().toString(36), name, sets: prev ? prev.map(s => ({...s})) : [{}]}); }
+  else if (act==='addset'){ const sets = list[ei].sets; sets.push({...(sets[sets.length-1] || {})}); }
+  else if (act==='delset'){ list[ei].sets.splice(si, 1); }
+  else if (act==='delex'){ list.splice(ei, 1); }
+  if (!list.length) delete S.workouts[k];
+  save(); render();
+}
+
+/* ---------- presets ---------- */
+function renderPresets(){
+  let h = firstRun ? '<p class="note">Turn on what you want to track. You can rename, retype or add items later.</p>' : '';
+  h += S.presets.map(p => `<div class="row">
+      <button class="chk ${p.on?'on':''}" data-pa="on" data-id="${p.id}">✓</button>
+      <input value="${esc(p.name)}" data-pa="name" data-id="${p.id}" style="flex:1;min-width:0">
+      <select data-pa="type" data-id="${p.id}">${TYPES.map(t => `<option value="${t[0]}" ${t[0]===p.type?'selected':''}>${t[1]}</option>`).join('')}</select>
+      <button class="x" data-pa="del" data-id="${p.id}">×</button></div>${freqEditor(p)}`).join('');
+  h += `<div class="row add"><input id="newName" placeholder="New item"><select id="newType">${TYPES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select><button class="btn" data-pa="add">Add</button></div>`;
+  if (firstRun) h += '<button class="btn solid wide" data-pa="start">Start tracking</button>';
+  else h += '<p class="note">Changes save automatically. Deleting an item removes its history.</p><button class="btn wide" data-pa="export">Download encrypted backup</button>';
+  return h;
+}
+
+function render(){
+  $('#main').innerHTML = view==='today' ? renderToday() : view==='cal' ? renderCal() : view==='wk' ? renderWk() : renderPresets();
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view===view));
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const nav = t.closest('[data-view]'); if (nav){ view = nav.dataset.view; if (view!=='presets') firstRun=false; if (view==='wk') sel = dk(new Date()); render(); return; }
+  const wd = t.closest('[data-wd]'); if (wd){ const d = new Date(sel+'T12:00'); d.setDate(d.getDate()+Number(wd.dataset.wd)); sel = dk(d); render(); return; }
+  const wk = t.closest('[data-wk]'); if (wk){ wkClick(wk); return; }
+  const n = t.closest('[data-nav]'); if (n){ cur.setMonth(cur.getMonth()+Number(n.dataset.nav)); render(); return; }
+  const day = t.closest('[data-day]'); if (day){ sel = day.dataset.day; render(); return; }
+  const a = t.closest('[data-act]');
+  if (a){
+    const k = a.closest('[data-k]').dataset.k, id = a.dataset.id, act = a.dataset.act;
+    if (act==='chk') setVal(k, id, !getVal(k,id));
+    else if (act==='step') setVal(k, id, Math.max(0, (getVal(k,id)||0) + Number(a.dataset.d)));
+    else if (act==='scale') setVal(k, id, getVal(k,id)===Number(a.dataset.n) ? undefined : Number(a.dataset.n));
+    return;
+  }
+  const pa = t.closest('[data-pa]');
+  if (pa){
+    const id = pa.dataset.id, act = pa.dataset.pa, p = S.presets.find(x => x.id===id);
+    if (act==='on' && p){ p.on = !p.on; save(); render(); }
+    else if (act==='del' && p){
+      if (pa.dataset.armed){ S.presets = S.presets.filter(x => x.id!==id); save(); render(); }
+      else { pa.dataset.armed = 1; pa.textContent = 'Sure?'; }
+    }
+    else if (act==='day' && p){ const i = Number(pa.dataset.d), d = p.freq.d; p.freq.d = d.includes(i) ? d.filter(x => x!==i) : [...d, i].sort(); save(); render(); }
+    else if (act==='add'){
+      const name = $('#newName').value.trim(); if (!name) return;
+      S.presets.push({id:'c'+Date.now().toString(36), name, type:$('#newType').value, on:true, when:'anytime', freq:{t:'daily'}});
+      save(); render();
+    }
+    else if (act==='start'){ firstRun = false; view = 'today'; save(); render(); }
+    else if (act==='export'){ exportBackup(); }
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.wf){ const ex = S.workouts[sel][Number(t.dataset.ei)]; ex.sets[Number(t.dataset.si)][t.dataset.wf] = t.value==='' ? undefined : Number(t.value); save(); return; }
+  if (t.dataset.act==='num'){ const k = t.closest('[data-k]').dataset.k; setVal(k, t.dataset.id, t.value===''?undefined:Number(t.value)); return; }
+  const p = S.presets.find(x => x.id===t.dataset.id);
+  if (p && t.dataset.pa==='name'){ p.name = t.value.trim() || p.name; save(); render(); }
+  if (p && t.dataset.pa==='type'){ p.type = t.value; save(); render(); }
+  if (p && t.dataset.pa==='when'){ p.when = t.value; save(); render(); }
+  if (p && t.dataset.pa==='freq'){ p.freq = t.value==='days' ? {t:'days', d:[1,2,3,4,5]} : t.value==='week' ? {t:'week', n:3} : {t:'daily'}; save(); render(); }
+  if (p && t.dataset.pa==='wn'){ p.freq = {t:'week', n:Math.min(7, Math.max(1, Number(t.value)||1))}; save(); render(); }
+});
+
+/* ---------- backup (encrypted file you can keep anywhere) ---------- */
+function exportBackup(){
+  if (!V) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(V)], {type:'application/json'}));
+  a.download = 'habit-backup.json'; document.body.appendChild(a); a.click(); a.remove();
+}
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!obj.v || !obj.salt || !obj.iv || !obj.ct) throw new Error('bad');
+    localStorage.setItem(KEY, JSON.stringify(obj)); V = obj;
+    await idbDel().catch(()=>{});
+    showLock('unlock'); $('#lockErr').textContent = 'Backup loaded. Enter the password it was made with.';
+  } catch(_){ err('That file is not a valid backup.'); }
+};
+
+/* ---------- lock, setup, unlock ---------- */
+function showLock(mode){
+  MODE = mode;
+  $('#app').hidden = true; $('#lockBtn').hidden = true; $('#lock').hidden = false;
+  $('#lockErr').textContent = '';
+  $('#pw').value = ''; $('#pw2').value = '';
+  $('#pw2').hidden = mode!=='setup';
+  $('#lockGo').hidden = mode==='error';
+  $('#retry').hidden = mode!=='error';
+  $('#reset').hidden = mode!=='unlock';
+  $('#reset').dataset.armed = ''; $('#reset').textContent = 'Forgot password? Start over';
+  $('#impLbl').hidden = mode==='none';
+  $('#tip').hidden = !!(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  $('#lockGo').textContent = mode==='setup' ? 'Create' : 'Unlock';
+  $('#lockMsg').textContent =
+    mode==='setup' ? 'Create a password. You will need it on new devices, and it cannot be recovered if forgotten.'
+    : mode==='unlock' ? 'Enter your password to open the tracker.'
+    : 'Could not read the saved data on this device. Restore a backup or start over.';
+  if (mode==='error') { $('#lockMsg').textContent = 'Saved data on this device could not be read.'; }
+  if (mode!=='error') $('#pw').focus();
+}
+function err(t){ $('#lockErr').textContent = t; }
+function enter(){
+  S.workouts = S.workouts || {};
+  $('#lock').hidden = true; $('#app').hidden = false; $('#lockBtn').hidden = false;
+  applyTheme(); render();
+}
+async function setup(pw){
+  SALT = crypto.getRandomValues(new Uint8Array(16));
+  KEYC = await derive(pw, SALT);
+  S = {presets: DEFAULTS.map((d,i) => ({id:'p'+i, name:d[0], type:d[1], on:!!d[2], freq:{t:'daily'}, when:WHEN[d[0]]||'anytime'})), days:{}, workouts:{}};
+  firstRun = true; view = 'presets';
+  try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); await idbPut({key:KEYC}).catch(()=>{}); enter(); }
+  catch(e){ err("Couldn't save on this device. Try again."); }
+}
+async function unlock(pw){
+  try {
+    const salt = ub(V.salt), key = await derive(pw, salt);
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:ub(V.iv)}, key, ub(V.ct));
+    S = JSON.parse(new TextDecoder().decode(pt)); KEYC = key; SALT = salt;
+    await idbPut({key}).catch(()=>{});
+    enter();
+  } catch(e){ err(e && e.name==='OperationError' ? 'Wrong password. Check caps lock and try again.' : 'Something went wrong: ' + ((e && e.name) || 'unknown')); }
+}
+$('#lockGo').onclick = async () => {
+  const pw = $('#pw').value;
+  if (MODE==='setup'){
+    if (pw.length < 8) return err('Use at least 8 characters.');
+    if (pw !== $('#pw2').value) return err("Passwords don't match.");
+    await setup(pw);
+  } else if (MODE==='unlock'){
+    if (!pw) return err('Enter your password.');
+    await unlock(pw);
+  }
+};
+document.addEventListener('keydown', e => { if (e.key==='Enter' && !$('#lock').hidden) $('#lockGo').click(); });
+$('#lockBtn').onclick = () => { S = null; KEYC = null; idbDel().catch(()=>{}); showLock('unlock'); };
+$('#retry').onclick = () => init();
+$('#reset').onclick = async () => {
+  const b = $('#reset');
+  if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to delete all data on this device'; return; }
+  localStorage.removeItem(KEY); await idbDel().catch(()=>{}); V = null; showLock('setup');
+};
+
+function init(){
+  const raw = localStorage.getItem(KEY);
+  if (!raw){ showLock('setup'); return; }
+  try { V = JSON.parse(raw); } catch(e){ showLock('error'); return; }
+  tryStored().then(ok => { if (!ok && $('#app').hidden) showLock('unlock'); });
+}
+
+/* ---------- theme clock and location ---------- */
+if (navigator.geolocation) navigator.geolocation.getCurrentPosition(
+  p => { LOC = {lat:p.coords.latitude, lon:p.coords.longitude}; applyTheme(); },
+  () => {}, {timeout:8000, maximumAge:864e5});
+setInterval(applyTheme, 60000);
+applyTheme();
+init();
+</script>
+</body>
+</html>
