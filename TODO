@@ -14,7 +14,7 @@ if a task is complete for the week, don't show on the today page
 be able to track task completion on the calendar (i.e. show all tasks that have some data in the calendar view, be able to select one and show days it was completed in some contrasting color)
 don't change theme at exactly the time i specified, keep theme for session, but when page is reloaded then update the theme (user experience thing)
 weight graph
-
+sync not working between devices, i login on my phone with my passowrd that i used on computer and the computer saves work fine but won't load on my phone (treats it like a new profile)
 
 (claude:ignore)
 holiday breaks
