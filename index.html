@@ -132,13 +132,13 @@ async function derive(pw, salt){
 async function sealState(){
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, KEYC, new TextEncoder().encode(JSON.stringify(S)));
-  return {v:1, salt:b64(SALT), iv:b64(iv), ct:b64(new Uint8Array(ct))};
+  return {v:1, updated:Date.now(), salt:b64(SALT), iv:b64(iv), ct:b64(new Uint8Array(ct))};
 }
 function save(){
   clearTimeout(saveT);
   $('#status').textContent = 'Saving…';
   saveT = setTimeout(async () => {
-    try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); $('#status').textContent = 'Saved'; }
+    try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); $('#status').textContent = 'Saved on this device'; scheduleRemote(); }
     catch(e){ $('#status').textContent = 'Could not save on this device.'; }
   }, 300);
 }
@@ -155,6 +155,37 @@ async function tryStored(){
     enter(); return true;
   } catch(e){ return false; }
 }
+
+/* ---------- GitHub sync: encrypted data/habits.json in this same repo ---------- */
+const GH = (() => { const parts = location.pathname.split('/').filter(Boolean); return {owner: location.hostname.split('.')[0], repo: parts[0] || '', path: 'data/habits.json', branch: 'main'}; })();
+const GH_API = `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+let GH_TOKEN = localStorage.getItem('habit-gh-token') || '';
+let REMOTE_SHA = null, remoteT = null;
+/* Returns the saved data, null if no file yet, or 'ERR' if GitHub can't be reached. */
+async function pullRemote(){
+  try {
+    const r = await fetch(GH_API + '?ref=' + GH.branch, {headers:{Accept:'application/vnd.github+json'}, cache:'no-store'});
+    if (r.status === 404) return null;
+    if (!r.ok) return 'ERR';
+    const j = await r.json(); REMOTE_SHA = j.sha;
+    return JSON.parse(atob(j.content.replace(/\n/g, '')));
+  } catch(e){ return 'ERR'; }
+}
+async function pushRemote(){
+  if (!GH_TOKEN || !V) return;
+  const headers = {Authorization:'Bearer ' + GH_TOKEN, Accept:'application/vnd.github+json', 'Content-Type':'application/json'};
+  try {
+    if (!REMOTE_SHA){ if ((await pullRemote()) === 'ERR') throw new Error('network'); }
+    const body = {message:'Update habit data', branch:GH.branch, content:btoa(JSON.stringify(V))};
+    if (REMOTE_SHA) body.sha = REMOTE_SHA;
+    const p = await fetch(GH_API, {method:'PUT', headers, body:JSON.stringify(body)});
+    if (p.status === 409){ REMOTE_SHA = null; $('#status').textContent = 'Changed on another device. Reload to get the latest.'; return; }
+    if (!p.ok) throw new Error('HTTP ' + p.status);
+    REMOTE_SHA = (await p.json()).content.sha;
+    $('#status').textContent = 'Synced';
+  } catch(e){ $('#status').textContent = 'Saved on this device; sync failed (' + e.message + ')'; }
+}
+function scheduleRemote(){ clearTimeout(remoteT); remoteT = setTimeout(pushRemote, 2000); }
 
 /* ---------- sunrise / sunset for theme ---------- */
 function sunTimes(now, lat, lon){
@@ -299,7 +330,10 @@ function renderPresets(){
       <button class="x" data-pa="del" data-id="${p.id}">×</button></div>${freqEditor(p)}`).join('');
   h += `<div class="row add"><input id="newName" placeholder="New item"><select id="newType">${TYPES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select><button class="btn" data-pa="add">Add</button></div>`;
   if (firstRun) h += '<button class="btn solid wide" data-pa="start">Start tracking</button>';
-  else h += '<p class="note">Changes save automatically. Deleting an item removes its history.</p><button class="btn wide" data-pa="export">Download encrypted backup</button>';
+  else h += '<p class="note">Changes save automatically. Deleting an item removes its history.</p>'
+    + (GH_TOKEN ? '<p class="note">Sync is on for this device.</p><button class="btn wide" data-pa="forget">Turn off sync on this device</button>'
+      : '<p class="note">To sync across devices, paste a GitHub token that has Contents read and write access to this repo. It is stored only in this browser.</p><input id="tok" placeholder="GitHub token" style="width:100%"><button class="btn wide" data-pa="token">Save token</button>')
+    + '<button class="btn wide" data-pa="export">Download encrypted backup</button>';
   return h;
 }
 
@@ -340,6 +374,8 @@ document.addEventListener('click', e => {
     }
     else if (act==='start'){ firstRun = false; view = 'today'; save(); render(); }
     else if (act==='export'){ exportBackup(); }
+    else if (act==='token'){ GH_TOKEN = $('#tok').value.trim(); localStorage.setItem('habit-gh-token', GH_TOKEN); REMOTE_SHA = null; scheduleRemote(); render(); }
+    else if (act==='forget'){ GH_TOKEN = ''; localStorage.removeItem('habit-gh-token'); render(); }
   }
 });
 document.addEventListener('change', e => {
@@ -366,7 +402,7 @@ $('#imp').onchange = async e => {
   try {
     const obj = JSON.parse(await f.text());
     if (!obj.v || !obj.salt || !obj.iv || !obj.ct) throw new Error('bad');
-    localStorage.setItem(KEY, JSON.stringify(obj)); V = obj;
+    localStorage.setItem(KEY, JSON.stringify(obj)); V = obj; scheduleRemote();
     await idbDel().catch(()=>{});
     showLock('unlock'); $('#lockErr').textContent = 'Backup loaded. Enter the password it was made with.';
   } catch(_){ err('That file is not a valid backup.'); }
@@ -404,7 +440,7 @@ async function setup(pw){
   KEYC = await derive(pw, SALT);
   S = {presets: DEFAULTS.map((d,i) => ({id:'p'+i, name:d[0], type:d[1], on:!!d[2], freq:{t:'daily'}, when:WHEN[d[0]]||'anytime'})), days:{}, workouts:{}};
   firstRun = true; view = 'presets';
-  try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); await idbPut({key:KEYC}).catch(()=>{}); enter(); }
+  try { V = await sealState(); localStorage.setItem(KEY, JSON.stringify(V)); await idbPut({key:KEYC}).catch(()=>{}); enter(); scheduleRemote(); }
   catch(e){ err("Couldn't save on this device. Try again."); }
 }
 async function unlock(pw){
@@ -436,10 +472,13 @@ $('#reset').onclick = async () => {
   localStorage.removeItem(KEY); await idbDel().catch(()=>{}); V = null; showLock('setup');
 };
 
-function init(){
-  const raw = localStorage.getItem(KEY);
-  if (!raw){ showLock('setup'); return; }
-  try { V = JSON.parse(raw); } catch(e){ showLock('error'); return; }
+async function init(){
+  const rem = await pullRemote();
+  let local = null; try { local = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){}
+  if (rem === 'ERR' && !local){ showLock('error'); $('#lockMsg').textContent = 'Could not reach GitHub to load your data. Check your connection and try again.'; return; }
+  if (rem && rem !== 'ERR' && (!local || (rem.updated || 0) > (local.updated || 0))){ V = rem; localStorage.setItem(KEY, JSON.stringify(rem)); }
+  else if (local){ V = local; }
+  else { showLock('setup'); return; }
   tryStored().then(ok => { if (!ok && $('#app').hidden) showLock('unlock'); });
 }
 
