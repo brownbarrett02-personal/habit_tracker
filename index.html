@@ -79,6 +79,7 @@ nav .btn.on{background:var(--acc);color:var(--bg)}
     <p id="lockMsg" class="note"></p>
     <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
     <input type="password" id="pw2" placeholder="Confirm password" autocomplete="new-password" hidden>
+    <label class="note"><input type="checkbox" id="show" style="width:auto"> Show password</label>
     <button class="btn solid" id="lockGo">Unlock</button>
     <p id="lockErr" class="err"></p>
     <button class="btn" id="retry" hidden>Try again</button>
@@ -414,7 +415,7 @@ function showLock(mode){
   $('#app').hidden = true; $('#lockBtn').hidden = true; $('#lock').hidden = false;
   $('#lockErr').textContent = '';
   $('#pw').value = ''; $('#pw2').value = '';
-  $('#pw2').hidden = mode!=='setup';
+  $('#pw2').hidden = true;
   $('#lockGo').hidden = mode==='error';
   $('#retry').hidden = mode!=='error';
   $('#reset').hidden = mode!=='unlock';
@@ -456,7 +457,6 @@ $('#lockGo').onclick = async () => {
   const pw = $('#pw').value;
   if (MODE==='setup'){
     if (pw.length < 8) return err('Use at least 8 characters.');
-    if (pw !== $('#pw2').value) return err("Passwords don't match.");
     await setup(pw);
   } else if (MODE==='unlock'){
     if (!pw) return err('Enter your password.');
@@ -466,6 +466,7 @@ $('#lockGo').onclick = async () => {
 document.addEventListener('keydown', e => { if (e.key==='Enter' && !$('#lock').hidden) $('#lockGo').click(); });
 $('#lockBtn').onclick = () => { S = null; KEYC = null; idbDel().catch(()=>{}); showLock('unlock'); };
 $('#retry').onclick = () => init();
+$('#show').onchange = e => { $('#pw').type = e.target.checked ? 'text' : 'password'; };
 $('#reset').onclick = async () => {
   const b = $('#reset');
   if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to delete all data on this device'; return; }
